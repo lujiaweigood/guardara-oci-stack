@@ -1,8 +1,8 @@
 # Resource Manager's form for the stack (https://docs.oracle.com/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm).
 title: Guardara read-only access
 description: >-
-  Lets Guardara's scanner read this tenancy's configuration. Makes a service user, guardara-scanner,
-  with an API key and no password, a group for it and one read-only policy in the root compartment,
+  Lets Guardara's scanner read this tenancy's configuration. Makes a user, guardara-scanner, that can
+  use only an API key (no password), a group for it and one read-only policy in the root compartment,
   then sends the user's key to Guardara AI. Enter the scanner user's email and, if empty, Guardara
   AI's setup token; the other values are filled in. Then tick Run apply and choose Create.
 schemaVersion: 1.1.0

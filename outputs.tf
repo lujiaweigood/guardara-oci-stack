@@ -1,5 +1,5 @@
 output "user" {
-  description = "Guardara's scanner user, a service user with an API key and read-only access."
+  description = "Guardara's scanner user: API keys only, read-only access."
   value       = oci_identity_domains_user.scanner.user_name
 }
 

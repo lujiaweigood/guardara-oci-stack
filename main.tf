@@ -2,9 +2,9 @@
 # AI's Quick setup (Add account → Oracle Cloud). It makes Guardara's scanner an identity of its own
 # in the customer's tenancy, so Guardara needs no tenancy of its own and no cross-tenancy policy:
 #
-#   - a service user, guardara-scanner, in the tenancy's identity domain ("Default" unless the form
-#     says otherwise). A service user has no password and can't sign in to the console; it can only
-#     use the API key below;
+#   - a user, guardara-scanner, in the tenancy's identity domain ("Default" unless the form says
+#     otherwise), that can use API keys and nothing else: no console password, so it can't sign in to
+#     the console, and no other kind of credential;
 #   - a group, guardara-scanner, with that user in it;
 #   - an API key for the user, made here (RSA 2048);
 #   - one policy in the root compartment that lets the group read the tenancy's configuration,
@@ -113,14 +113,21 @@ resource "oci_identity_domains_user" "scanner" {
     value = var.scanner_email
     type  = "recovery"
   }
-  # A service user: no password, no console sign-in, and no welcome email.
+  # No welcome email: the user never signs in to the console.
   urnietfparamsscimschemasoracleidcsextensionuser_user {
-    service_user        = true
     bypass_notification = true
   }
+  # API keys and nothing else. Not a service user: Oracle refuses CreateUser if a service user's
+  # capabilities are set, and an API key for a service user without them ("You can not create ApiKey
+  # for this user"); both seen in a real tenancy.
   urnietfparamsscimschemasoracleidcsextensioncapabilities_user {
-    can_use_api_keys         = true
-    can_use_console_password = false
+    can_use_api_keys                 = true
+    can_use_auth_tokens              = false
+    can_use_console_password         = false
+    can_use_customer_secret_keys     = false
+    can_use_db_credentials           = false
+    can_use_oauth2client_credentials = false
+    can_use_smtp_credentials         = false
   }
 }
 

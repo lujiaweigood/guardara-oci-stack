@@ -14,8 +14,10 @@ the scanner user, tick **Run apply** and choose **Create**.
 Applied as an administrator of the tenancy (someone who can create users and groups in its identity
 domain and policies in its root compartment), the stack makes:
 
-- a service user, `guardara-scanner`, in the identity domain (`Default` unless you choose another).
-  It has an API key and no password, so it can't sign in to the console. Oracle needs an email for
+- a user, `guardara-scanner`, in the identity domain (`Default` unless you choose another). It can
+  use API keys and nothing else: no console password, so it can't sign in to the console, and no
+  auth tokens, customer secret keys, or database, OAuth client or SMTP credentials. It isn't a
+  service user, because Oracle won't give a service user an API key. Oracle needs an email for
   every user; the stack uses the one you enter and asks Oracle not to send it a welcome email;
 - a group, `guardara-scanner`, with the user in it;
 - an API key for the user, from an RSA key pair the stack generates;

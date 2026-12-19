@@ -73,3 +73,10 @@ the user, its key, the group and the policy, and with them Guardara's access.
 Each release has `guardara-oci-stack.zip`, these four files at the zip's root. Guardara AI's link
 opens the latest release:
 `https://github.com/lujiaweigood/guardara-oci-stack/releases/latest/download/guardara-oci-stack.zip`.
+
+Releases are published by the `Release` workflow ([`.github/workflows/release.yml`](.github/workflows/release.yml)).
+On every push to `main` it checks the stack (`terraform fmt` and `validate`, and the form
+description within Resource Manager's 400 characters), builds the zip, and compares it with the
+latest release. If any of the four files changed, it publishes the next patch version (v1.0.1,
+v1.0.2, …) with the zip, then checks that the link above serves it. To publish a minor or major
+version, run the workflow from the Actions tab with a version such as `v1.1.0`.

@@ -1,0 +1,114 @@
+name: Release
+
+# Publishes guardara-oci-stack.zip (the four stack files at the zip's root) as a new release when
+# the stack files on main differ from the latest release's zip. Guardara AI's Create stack link
+# opens the latest release, so a release is what customers get.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, such as v1.1.0. Leave empty for the next patch version."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  FILES: main.tf variables.tf outputs.tf schema.yaml
+  ZIP: guardara-oci-stack.zip
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.7
+          terraform_wrapper: false
+
+      - name: Check the stack
+        run: |
+          terraform fmt -check
+          terraform init -backend=false -input=false
+          terraform validate
+          # Resource Manager refuses a stack whose form description is over 400 characters.
+          n=$(yq '.description | length' schema.yaml)
+          echo "Form description: $n characters"
+          [ "$n" -le 400 ] || { echo "::error file=schema.yaml::The description is $n characters; Resource Manager allows 400."; exit 1; }
+
+      - name: Build the zip
+        run: |
+          rm -f "$ZIP"
+          zip -X -q "$ZIP" $FILES
+          unzip -l "$ZIP"
+
+      - name: Compare with the latest release
+        id: compare
+        run: |
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
+          changed=true
+          mkdir -p previous
+          if [ -n "$latest" ] && curl -fsSL -o "previous/$ZIP" "https://github.com/$GH_REPO/releases/download/$latest/$ZIP"; then
+            mkdir previous/files
+            unzip -q "previous/$ZIP" -d previous/files
+            changed=false
+            for f in $FILES; do cmp -s "$f" "previous/files/$f" || changed=true; done
+          fi
+          echo "Latest release: ${latest:-none}; stack files changed: $changed"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        if: steps.compare.outputs.changed == 'true' || inputs.version != ''
+        env:
+          LATEST: ${{ steps.compare.outputs.latest }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$VERSION" ]; then
+            tag="$VERSION"
+          elif [ -z "$LATEST" ]; then
+            tag=v1.0.0
+          else
+            IFS=. read -r major minor patch <<< "${LATEST#v}"
+            tag="v$major.$minor.$((patch + 1))"
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version $tag isn't vX.Y.Z."; exit 1; }
+          {
+            echo "Guardara AI's Oracle Cloud Resource Manager stack, built from ${GITHUB_SHA::7}."
+            if [ -n "$LATEST" ]; then
+              echo
+              echo "Changes to the stack since $LATEST:"
+              git log --format='- %s' "$LATEST..$GITHUB_SHA" -- $FILES
+            fi
+          } > notes.md
+          gh release create "$tag" "$ZIP" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md --latest
+          echo "Published $tag"
+
+      - name: Check the Create stack link serves it
+        if: steps.compare.outputs.changed == 'true' || inputs.version != ''
+        run: |
+          url="https://github.com/$GH_REPO/releases/latest/download/$ZIP"
+          for i in $(seq 12); do
+            rm -rf served served.zip
+            if curl -fsSL -o served.zip "$url" && unzip -q served.zip -d served; then
+              same=true
+              for f in $FILES; do cmp -s "$f" "served/$f" || same=false; done
+              if $same; then echo "$url serves this commit's stack files."; exit 0; fi
+            fi
+            sleep 10
+          done
+          echo "::error::$url doesn't serve this commit's stack files."
+          exit 1

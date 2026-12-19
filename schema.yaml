@@ -3,8 +3,8 @@ title: Guardara read-only access
 description: >-
   Lets Guardara's scanner read this tenancy's configuration. Makes a service user, guardara-scanner,
   with an API key and no password, a group for it and one read-only policy in the root compartment,
-  then sends the user's key to Guardara AI. Enter the scanner user's email and, if it is empty, the
-  setup token from Guardara AI; the other values are filled in. Then tick Run apply and choose Create.
+  then sends the user's key to Guardara AI. Enter the scanner user's email and, if empty, Guardara
+  AI's setup token; the other values are filled in. Then tick Run apply and choose Create.
 schemaVersion: 1.1.0
 version: "2.0"
 locale: en

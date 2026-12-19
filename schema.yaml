@@ -1,0 +1,61 @@
+# Resource Manager's form for the stack (https://docs.oracle.com/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm).
+title: Guardara read-only access
+description: >-
+  Lets Guardara's scanner read this tenancy's configuration. Makes a service user, guardara-scanner,
+  with an API key and no password, a group for it and one read-only policy in the root compartment,
+  then sends the user's key to Guardara AI. Enter the scanner user's email and, if it is empty, the
+  setup token from Guardara AI; the other values are filled in. Then tick Run apply and choose Create.
+schemaVersion: 1.1.0
+version: "2.0"
+locale: en
+
+variableGroups:
+  - title: Scanner user
+    variables:
+      - ${scanner_email}
+  - title: Guardara AI
+    variables:
+      - ${setup_token}
+      - ${external_id}
+      - ${guardara_url}
+      - ${identity_domain}
+  - title: Tenancy
+    visible: false
+    variables:
+      - ${tenancy_ocid}
+      - ${region}
+
+variables:
+  scanner_email:
+    type: string
+    title: Scanner user's email
+    description: >-
+      An email address for the guardara-scanner user, such as your security team's. Oracle needs one
+      for every user in most identity domains; the stack asks Oracle not to send it a welcome email.
+    required: true
+  external_id:
+    type: string
+    title: External ID
+    description: Your Guardara AI account's External ID, tagged on the policy. Filled in by Guardara AI.
+    required: true
+    default: "" # guardara:external_id
+  setup_token:
+    type: string
+    title: Setup token
+    description: Lets the stack connect this tenancy to Guardara AI, once, within a day. Copy it from Guardara AI's setup page.
+    required: true
+    sensitive: true
+    password: true
+    default: "" # guardara:setup_token
+  guardara_url:
+    type: string
+    title: Guardara AI
+    description: Where the stack sends the scanner user's key.
+    required: true
+    default: https://www.guardara.ai # guardara:guardara_url
+  identity_domain:
+    type: string
+    title: Identity domain
+    description: The identity domain the scanner user and its group are made in.
+    required: true
+    default: Default
